@@ -18,20 +18,20 @@
 
   <div class="app-container">
     <!-- Top Header -->
-    <header class="app-header" data-tauri-drag-region>
-      <div class="titlebar-drag-region" data-tauri-drag-region></div>
-      <div class="header-main" data-tauri-drag-region>
-        <div class="app-branding" data-tauri-drag-region>
-          <div class="app-icon-badge" data-tauri-drag-region>
-            <img src="assets/logo.png" alt="PixelSlim" class="app-logo-img" data-tauri-drag-region />
+    <header class="app-header" data-tauri-drag-region="deep">
+      <div class="titlebar-drag-region" data-tauri-drag-region="deep"></div>
+      <div class="header-main" data-tauri-drag-region="deep">
+        <div class="app-branding" data-tauri-drag-region="deep">
+          <div class="app-icon-badge" data-tauri-drag-region="deep">
+            <img src="assets/logo.png" alt="PixelSlim" class="app-logo-img" />
           </div>
-          <div data-tauri-drag-region>
-            <h1 class="app-title" data-tauri-drag-region>PixelSlim</h1>
-            <span class="app-subtitle" data-tauri-drag-region>Ultra-lightweight batch image optimizer & converter</span>
+          <div>
+            <h1 class="app-title">PixelSlim</h1>
+            <span class="app-subtitle">Ultra-lightweight batch image optimizer &amp; converter</span>
           </div>
         </div>
 
-        <div class="header-right-controls">
+        <div class="header-right-controls" data-tauri-drag-region="false">
           <!-- 3-Way Theme Switcher (System, Light, Dark) -->
           <div class="theme-segmented-control" id="theme-control">
             <button class="theme-btn active" data-theme="system" title="Follow macOS System Theme">
@@ -58,9 +58,9 @@
       </div>
 
       <!-- Format Selection Strip -->
-      <div class="format-bar">
+      <div class="format-bar" data-tauri-drag-region="deep">
         <span class="format-label">Target Format:</span>
-        <div class="format-pills" id="format-selector">
+        <div class="format-pills" id="format-selector" data-tauri-drag-region="false">
           <button class="pill active" data-format="original" title="Preserve file extension, maximum smart compression">Keep Original</button>
           <button class="pill" data-format="webp" title="Google WebP 82% sweet spot or lossless">WebP</button>
           <button class="pill" data-format="svg" title="Vectorize raster graphics or minify SVG">SVG</button>
@@ -173,9 +173,11 @@
           <option value="800">800px (Web Thumb)</option>
         </select>
       </div>
+    </div>
 
-      <div class="tuning-item hidden" id="svg-mode-container">
-        <div class="tuning-divider"></div>
+    <!-- SVG Vectorization Mode Bar (visible whenever SVG target is selected) -->
+    <div id="svg-mode-container" class="manual-tuning-panel hidden">
+      <div class="tuning-item">
         <label for="svg-mode-select" class="tuning-label">Vector Mode:</label>
         <select id="svg-mode-select" class="select-input">
           <option value="posterize">Posterize (Multi-tone)</option>
@@ -258,9 +260,11 @@
     <!-- Persistent App Footer -->
     <footer class="app-footer">
       <div class="footer-left">
-        <span class="footer-badge" id="footer-version-tag">PixelSlim v1.0.0</span>
+        <span class="footer-badge" id="footer-version-tag">PixelSlim v1.1.0</span>
         <span class="footer-dot">•</span>
         <span class="footer-credit">By <a href="#" id="link-footer-author" class="footer-link">ZeoSpec</a></span>
+        <span class="footer-dot">•</span>
+        <a href="#" id="link-footer-coffee" class="footer-coffee-link" title="Support PixelSlim on Buy Me a Coffee">☕ Buy me a coffee</a>
       </div>
       <div class="footer-right">
         <button id="btn-footer-check-updates" class="footer-update-link" title="Check for latest version on GitHub">
@@ -304,7 +308,7 @@
                 <div class="about-header-meta">
                   <div class="about-title-row">
                     <strong>PixelSlim</strong>
-                    <span class="badge-version" id="settings-app-version">v1.0.0</span>
+                    <span class="badge-version" id="settings-app-version">v1.1.0</span>
                   </div>
                   <div class="about-desc">Universal Binary (Apple Silicon & Intel)</div>
                 </div>
@@ -330,6 +334,8 @@
                 <span>Crafted with ⚡ by <a href="#" id="link-settings-author" class="link-styled">ZeoSpec</a></span>
                 <span class="footer-dot">•</span>
                 <a href="#" id="link-github-repo" class="link-styled">GitHub Repository ↗</a>
+                <span class="footer-dot">•</span>
+                <a href="#" id="link-settings-coffee" class="link-styled">☕ Buy me a coffee</a>
               </div>
             </div>
           </div>

@@ -73,8 +73,8 @@
         "operatingSystem": "macOS 11.0 or later (Apple Silicon M1/M2/M3/M4 and Intel)",
         "applicationCategory": "MultimediaApplication",
         "applicationSubCategory": "Image Optimizer",
-        "softwareVersion": "1.0.0",
-        "downloadUrl": "https://github.com/zeospec/PixelSlim/releases/latest/download/PixelSlim_1.0.0_universal.dmg",
+        "softwareVersion": "1.1.0",
+        "downloadUrl": "https://github.com/zeospec/PixelSlim/releases/latest/download/PixelSlim_1.1.0_universal.dmg",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -121,6 +121,10 @@
         "@id": "https://zeospec.com/#organization",
         "name": "ZeoSpec",
         "url": "https://zeospec.com",
+        "sameAs": [
+          "https://github.com/zeospec",
+          "https://buymeacoffee.com/zeospec"
+        ],
         "logo": "https://pixelslim.zeospec.com/assets/icon-512.png"
       },
       {
@@ -201,7 +205,7 @@
           <div class="hero-brand-info">
             <div class="hero-brand-title-row">
               <span class="hero-brand-name">PixelSlim</span>
-              <span class="hero-brand-badge" aria-label="Version 1.0.0">v1.0.0</span>
+              <span class="hero-brand-badge" id="hero-version-badge" aria-label="Version 1.1.0">v1.1.0</span>
             </div>
             <span class="hero-brand-subtitle">The Native Image Optimizer for macOS</span>
           </div>
@@ -220,7 +224,7 @@
 
         <!-- CTA Buttons -->
         <div class="cta-container">
-          <a href="https://github.com/zeospec/PixelSlim/releases/latest/download/PixelSlim_1.0.0_universal.dmg"
+          <a href="https://github.com/zeospec/PixelSlim/releases/latest/download/PixelSlim_1.1.0_universal.dmg"
             class="btn-download-primary" id="btn-primary-download"
             aria-label="Download PixelSlim Universal DMG for macOS">
             <div class="apple-icon" aria-hidden="true">
@@ -242,6 +246,12 @@
                 d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
             </svg>
             <span>Star on GitHub</span>
+          </a>
+
+          <a href="https://buymeacoffee.com/zeospec" target="_blank" rel="noopener noreferrer"
+            class="btn-coffee-secondary" aria-label="Support ZeoSpec on Buy Me a Coffee">
+            <span aria-hidden="true">☕</span>
+            <span>Buy me a coffee</span>
           </a>
         </div>
 
@@ -495,7 +505,7 @@
           <!-- Showcase App Footer -->
           <footer class="showcase-app-footer">
             <div class="showcase-footer-left">
-              <span class="showcase-footer-badge">PixelSlim v1.0.0</span>
+              <span class="showcase-footer-badge">PixelSlim v1.1.0</span>
             </div>
 
             <div class="showcase-footer-right">
@@ -597,6 +607,8 @@
     <footer class="site-footer">
       <span>Crafted with ⚡ by <a href="https://zeospec.com/" target="_blank" rel="noopener noreferrer"
           class="author-link">ZeoSpec</a> and the AI Agents (ft. Gemini)</span>
+      <span class="credit-dot">•</span>
+      <a href="https://buymeacoffee.com/zeospec" target="_blank" rel="noopener noreferrer" class="coffee-footer-link">☕ Buy me a coffee</a>
       <span class="credit-dot">•</span>
       <span>MIT License</span>
     </footer>

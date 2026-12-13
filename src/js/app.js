@@ -16,6 +16,7 @@ const state = {
   autoProcessSingle: false, // Don't auto-run, stage for review
   stagedFiles: [], // Files waiting to be processed
   queue: [], // Current active/completed queue items
+  queueEpoch: 0,
   isProcessing: false,
   totalInputBytes: 0,
   totalOutputBytes: 0
@@ -99,8 +100,19 @@ const btnReleaseNotes = document.getElementById('btn-release-notes');
 const linkSettingsAuthor = document.getElementById('link-settings-author');
 const linkGithubRepo = document.getElementById('link-github-repo');
 
-let currentAppVersion = '1.0.0';
+let currentAppVersion = '1.1.0';
 let latestReleaseData = null;
+let nextItemId = 1;
+let isReadingClipboard = false;
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 // Helper: Format bytes
 function formatBytes(bytes, decimals = 1) {
@@ -193,6 +205,16 @@ btnModeManual.addEventListener('click', () => {
   saveSettingsToDisk();
 });
 
+function syncTargetPresetChips() {
+  if (!targetPresetsList) return;
+  targetPresetsList.querySelectorAll('.target-chip').forEach(c => {
+    c.classList.toggle(
+      'active',
+      parseFloat(c.dataset.size) === state.targetSize && c.dataset.unit === state.targetUnit
+    );
+  });
+}
+
 if (targetPresetsList) {
   targetPresetsList.addEventListener('click', (e) => {
     const chip = e.target.closest('.target-chip');
@@ -211,8 +233,10 @@ if (targetPresetsList) {
 if (targetSizeVal) {
   targetSizeVal.addEventListener('input', () => {
     state.targetSize = parseFloat(targetSizeVal.value) || 500;
+    syncTargetPresetChips();
   });
   targetSizeVal.addEventListener('change', () => {
+    syncTargetPresetChips();
     saveSettingsToDisk();
   });
 }
@@ -220,6 +244,7 @@ if (targetSizeVal) {
 if (targetSizeUnit) {
   targetSizeUnit.addEventListener('change', () => {
     state.targetUnit = targetSizeUnit.value;
+    syncTargetPresetChips();
     saveSettingsToDisk();
   });
 }
@@ -232,7 +257,9 @@ async function handleClipboardPaste() {
   const active = document.activeElement;
   if (active && ['INPUT', 'TEXTAREA'].includes(active.tagName)) return;
   if (settingsModal && !settingsModal.classList.contains('hidden')) return;
+  if (isReadingClipboard) return;
 
+  isReadingClipboard = true;
   try {
     const clipData = await window.api.readClipboardImage();
     if (!clipData) {
@@ -240,7 +267,7 @@ async function handleClipboardPaste() {
       return;
     }
     const item = {
-      id: `item-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+      id: `item-${nextItemId++}`,
       name: clipData.fileName,
       path: clipData.filePath,
       size: clipData.size,
@@ -258,6 +285,10 @@ async function handleClipboardPaste() {
   } catch (err) {
     console.error('Clipboard paste failed:', err);
     showToast('Could not read clipboard');
+  } finally {
+    setTimeout(() => {
+      isReadingClipboard = false;
+    }, 150);
   }
 }
 
@@ -380,13 +411,23 @@ destRadioSame.addEventListener('change', () => {
   saveSettingsToDisk();
 });
 
-destRadioCustom.addEventListener('change', () => {
+destRadioCustom.addEventListener('change', async () => {
+  if (!state.outputDir) {
+    const dir = await window.api.selectDirectory();
+    if (!dir) {
+      destRadioSame.checked = true;
+      destRadioCustom.checked = false;
+      state.destType = 'same';
+      inlineCustomFolder.classList.add('hidden');
+      updateStagingInfo();
+      return;
+    }
+    state.outputDir = dir;
+  }
   state.destType = 'custom';
   inlineCustomFolder.classList.remove('hidden');
-  if (state.outputDir) {
-    inlineFolderPath.textContent = state.outputDir.split('/').pop() || state.outputDir;
-    inlineFolderPath.title = state.outputDir;
-  }
+  inlineFolderPath.textContent = state.outputDir.split('/').pop() || state.outputDir;
+  inlineFolderPath.title = state.outputDir;
   updateStagingInfo();
   saveSettingsToDisk();
 });
@@ -455,6 +496,8 @@ let dragCounter = 0;
 });
 
 window.addEventListener('dragenter', (e) => {
+  const hasFiles = e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  if (!hasFiles) return;
   dragCounter++;
   if (dragCounter === 1) {
     dropOverlay.classList.remove('hidden');
@@ -501,6 +544,17 @@ btnBrowseFolder.addEventListener('click', async () => {
   }
 });
 
+// Clicking anywhere inside the drop zone (outside buttons) opens the file dialog
+if (dropZone) {
+  dropZone.addEventListener('click', async (e) => {
+    if (e.target.closest('button')) return;
+    const paths = await window.api.openFilesDialog();
+    if (paths && paths.length > 0) {
+      await handleIncomingPaths(paths);
+    }
+  });
+}
+
 // Handle incoming file or directory paths
 async function handleIncomingPaths(paths) {
   if (!paths || paths.length === 0) return;
@@ -516,8 +570,17 @@ async function handleIncomingPaths(paths) {
 
   if (!items || items.length === 0) return;
 
+  // Deduplicate staged files by path
+  const seen = new Set(state.stagedFiles.map(f => f.path));
+  const uniqueItems = items.filter(item => {
+    if (!item.path || seen.has(item.path)) return false;
+    seen.add(item.path);
+    return true;
+  });
+  if (uniqueItems.length === 0) return;
+
   // Add to staged files with real metadata
-  state.stagedFiles.push(...items);
+  state.stagedFiles.push(...uniqueItems);
   updateStagingInfo();
 
   // If autoProcessSingle is enabled and exactly 1 file dropped, start right away
@@ -540,7 +603,7 @@ function startProcessingStagedFiles() {
   for (const item of itemsToProcess) {
     const fileName = item.name || item.path.split('/').pop() || item.path;
     const ext = (fileName.split('.').pop() || '').toUpperCase();
-    const id = 'item-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6);
+    const id = `item-${nextItemId++}`;
 
     const queueItem = {
       id,
@@ -571,11 +634,11 @@ function renderQueueCard(item) {
     card.className = 'queue-card';
     card.innerHTML = `
       <div class="card-drag-handle" title="Drag directly out into Figma, Slack, or Finder">⋮⋮</div>
-      <div class="card-icon">${item.ext}</div>
+      <div class="card-icon">${escapeHtml(item.ext)}</div>
       <div class="card-details">
         <div class="card-name-row">
-          <span class="card-filename" title="${item.path}">${item.name}</span>
-          <span class="card-format-tag" id="${item.id}-target-tag">${state.targetFormat.toUpperCase()}</span>
+          <span class="card-filename" title="${escapeHtml(item.path)}">${escapeHtml(item.name)}</span>
+          <span class="card-format-tag" id="${item.id}-target-tag">${escapeHtml(state.targetFormat.toUpperCase())}</span>
         </div>
         <div class="card-meta-row" id="${item.id}-meta">
           <span class="status-text">Queued...</span>
@@ -612,13 +675,17 @@ function renderQueueCard(item) {
 
     let badgeClass = 'badge-positive';
     let savingsText = `-${res.savingsPercent}%`;
-    if (res.savingsPercent <= 0) {
+    if (res.outputSize > res.inputSize && res.inputSize > 0) {
+      const growthPct = Math.round(((res.outputSize - res.inputSize) / res.inputSize) * 1000) / 10;
+      badgeClass = 'badge-neutral';
+      savingsText = `+${growthPct}%`;
+    } else if (res.savingsPercent <= 0) {
       badgeClass = 'badge-neutral';
       savingsText = `0%`;
     }
 
     const animTag = res.isAnimated ? `<span class="anim-badge">ANIM</span>` : '';
-    const privacyTag = res.exifSanitized ? `<span title="EXIF & GPS metadata safely stripped" style="font-size:11px; cursor:help;">🛡️</span>` : '';
+    const privacyTag = res.exifSanitized ? `<span title="EXIF &amp; GPS metadata safely stripped" style="font-size:11px; cursor:help;">🛡️</span>` : '';
     const qTag = res.calibratedQuality ? `<span class="anim-badge" style="background:rgba(59,130,246,0.15); color:#60a5fa; border-color:rgba(59,130,246,0.3);">Q${res.calibratedQuality}</span>` : '';
 
     metaEl.innerHTML = `
@@ -631,13 +698,13 @@ function renderQueueCard(item) {
     `;
 
     actionsEl.innerHTML = `
-      <button class="btn btn-icon" title="Copy compressed image to clipboard" onclick="copyCardImage('${encodeURIComponent(res.outputPath)}')">
+      <button type="button" class="btn btn-icon btn-copy-image" title="Copy compressed image to clipboard">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
           <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
         </svg>
       </button>
-      <button class="btn btn-icon" title="Reveal in Finder" onclick="revealFile('${encodeURIComponent(res.outputPath)}')">
+      <button type="button" class="btn btn-icon btn-reveal-file" title="Reveal in Finder">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
           <polyline points="15 3 21 3 21 9"></polyline>
@@ -645,59 +712,76 @@ function renderQueueCard(item) {
         </svg>
       </button>
     `;
+    const copyBtn = actionsEl.querySelector('.btn-copy-image');
+    const revealBtn = actionsEl.querySelector('.btn-reveal-file');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => copyCardImage(res.outputPath));
+    }
+    if (revealBtn) {
+      revealBtn.addEventListener('click', () => window.api.revealInFinder(res.outputPath));
+    }
   } else if (item.status === 'error') {
     card.draggable = false;
     card.classList.remove('draggable-card');
     metaEl.innerHTML = `
       <span class="card-savings-badge badge-error">Failed</span>
-      <span style="color: var(--accent-danger); font-size: 11px;">${item.error || 'Conversion error'}</span>
+      <span style="color: var(--accent-danger); font-size: 11px;">${escapeHtml(item.error || 'Conversion error')}</span>
     `;
     actionsEl.innerHTML = '';
   }
 }
 
-window.revealFile = function(encodedPath) {
-  const filePath = decodeURIComponent(encodedPath);
-  window.api.revealInFinder(filePath);
-};
-
-window.copyCardImage = async function(encodedPath) {
-  const filePath = decodeURIComponent(encodedPath);
+async function copyCardImage(filePath) {
   const ok = await window.api.writeClipboardImage(filePath);
   showToast(ok ? '✓ Image copied to clipboard!' : 'Failed to copy image');
-};
+}
 
 // Batch Processor Loop (Concurrency = 4)
 async function processNextBatch() {
+  const epoch = state.queueEpoch;
   const pendingItems = state.queue.filter(i => i.status === 'pending');
 
   if (pendingItems.length === 0) {
     state.isProcessing = false;
-    progressBarContainer.classList.add('hidden');
+    progressBarFill.style.width = '100%';
+    setTimeout(() => {
+      if (!state.isProcessing && state.queueEpoch === epoch) {
+        progressBarContainer.classList.add('hidden');
+        progressBarFill.style.width = '0%';
+      }
+    }, 250);
     return;
   }
 
   state.isProcessing = true;
   progressBarContainer.classList.remove('hidden');
 
-  const total = state.queue.length;
-  const completed = state.queue.filter(i => i.status === 'done' || i.status === 'error').length;
-  progressBarFill.style.width = `${Math.round((completed / total) * 100)}%`;
+  const updateProgress = () => {
+    if (epoch !== state.queueEpoch) return;
+    const total = state.queue.length;
+    const completed = state.queue.filter(i => i.status === 'done' || i.status === 'error').length;
+    progressBarFill.style.width = total > 0 ? `${Math.round((completed / total) * 100)}%` : '0%';
+  };
+  updateProgress();
 
   // Process 4 items simultaneously
   const batch = pendingItems.slice(0, 4);
 
   await Promise.all(batch.map(async (item) => {
+    if (epoch !== state.queueEpoch) return;
     item.status = 'processing';
     renderQueueCard(item);
+
+    const isSmart = state.compressionMode === 'smart';
+    const isTarget = state.compressionMode === 'target-size';
 
     const options = {
       targetFormat: state.targetFormat,
       compressionMode: state.compressionMode,
-      quality: state.quality,
-      lossless: state.lossless,
-      targetSizeBytes: state.compressionMode === 'target-size' ? getTargetSizeBytes() : undefined,
-      maxWidth: state.maxWidth,
+      quality: isSmart ? 82 : (isTarget ? 90 : state.quality),
+      lossless: (isSmart || isTarget) ? false : state.lossless,
+      targetSizeBytes: isTarget ? getTargetSizeBytes() : undefined,
+      maxWidth: isSmart ? '' : state.maxWidth,
       svgMode: state.svgMode,
       suffix: state.suffix,
       outputDir: state.destType === 'custom' ? state.outputDir : '',
@@ -706,6 +790,7 @@ async function processNextBatch() {
 
     try {
       const result = await window.api.processFile(item.path, options);
+      if (epoch !== state.queueEpoch) return;
       if (result.success) {
         item.status = 'done';
         item.result = result;
@@ -716,15 +801,33 @@ async function processNextBatch() {
         item.error = result.error;
       }
     } catch (err) {
+      if (epoch !== state.queueEpoch) return;
       item.status = 'error';
-      item.error = err.message;
+      item.error = err.message || String(err);
     }
 
     renderQueueCard(item);
+    updateProgress();
+    updateGlobalStats();
   }));
 
-  updateGlobalStats();
+  if (epoch !== state.queueEpoch) return;
   processNextBatch();
+}
+
+function clearQueue() {
+  state.queueEpoch++;
+  state.queue = [];
+  state.stagedFiles = [];
+  state.isProcessing = false;
+  state.totalInputBytes = 0;
+  state.totalOutputBytes = 0;
+  queueList.innerHTML = '';
+  resultsSection.classList.add('hidden');
+  progressBarContainer.classList.add('hidden');
+  progressBarFill.style.width = '0%';
+  updateGlobalStats();
+  updateStagingInfo();
 }
 
 function updateGlobalStats() {
@@ -732,20 +835,23 @@ function updateGlobalStats() {
   statCount.textContent = doneItems.length;
 
   const savedBytes = state.totalInputBytes - state.totalOutputBytes;
-  const savedPercent = state.totalInputBytes > 0 
-    ? Math.round((savedBytes / state.totalInputBytes) * 100) 
+  if (savedBytes < 0) {
+    const growthPercent = state.totalInputBytes > 0
+      ? Math.round((Math.abs(savedBytes) / state.totalInputBytes) * 100)
+      : 0;
+    statSaved.textContent = `+${formatBytes(Math.abs(savedBytes))} (+${growthPercent}%)`;
+    return;
+  }
+
+  const savedPercent = state.totalInputBytes > 0
+    ? Math.round((savedBytes / state.totalInputBytes) * 100)
     : 0;
 
   statSaved.textContent = `${formatBytes(savedBytes)} (${savedPercent}%)`;
 }
 
 btnClearQueue.addEventListener('click', () => {
-  state.queue = [];
-  state.totalInputBytes = 0;
-  state.totalOutputBytes = 0;
-  queueList.innerHTML = '';
-  resultsSection.classList.add('hidden');
-  updateGlobalStats();
+  clearQueue();
 });
 
 // ----------------------------------------------------
@@ -815,7 +921,7 @@ function compareSemver(v1, v2) {
 }
 
 async function checkForUpdates() {
-  if (!btnCheckUpdates) return;
+  if (!btnCheckUpdates || btnCheckUpdates.disabled) return;
   const icon = btnCheckUpdates.querySelector('.btn-check-icon');
   if (icon) icon.classList.add('spinning');
   btnCheckUpdates.disabled = true;
@@ -847,12 +953,13 @@ async function checkForUpdates() {
     const latestVersion = (release.tag_name || '').replace(/^v/, '');
 
     if (compareSemver(latestVersion, currentAppVersion) > 0) {
+      const safeTag = escapeHtml(release.tag_name);
       updateStatusText.textContent = `New version available: ${release.tag_name}`;
       updateDetailsBox.classList.remove('hidden');
       updateBanner.className = 'update-banner info';
 
       const pubDate = release.published_at ? new Date(release.published_at).toLocaleDateString() : 'recently';
-      updateBanner.innerHTML = `<strong>PixelSlim ${release.tag_name} is available!</strong><br><span style="font-size:11px; opacity:0.85;">Released ${pubDate} • Universal macOS DMG</span>`;
+      updateBanner.innerHTML = `<strong>PixelSlim ${safeTag} is available!</strong><br><span style="font-size:11px; opacity:0.85;">Released ${escapeHtml(pubDate)} • Universal macOS DMG</span>`;
 
       // Find universal DMG or DMG asset
       const dmgAsset = Array.isArray(release.assets) && release.assets.find(a => a.name.endsWith('.dmg'));
@@ -943,7 +1050,9 @@ function wireExternalLink(elementId, targetUrl) {
 }
 
 wireExternalLink('link-footer-author', 'https://zeospec.com/');
+wireExternalLink('link-footer-coffee', 'https://buymeacoffee.com/zeospec');
 wireExternalLink('link-settings-author', 'https://zeospec.com/');
+wireExternalLink('link-settings-coffee', 'https://buymeacoffee.com/zeospec');
 wireExternalLink('link-github-repo', 'https://github.com/zeospec/PixelSlim');
 
 // ----------------------------------------------------
@@ -988,7 +1097,7 @@ function setupCustomSelect(selectEl) {
     item.dataset.value = opt.value;
     item.innerHTML = `
       <span class="check-icon">✓</span>
-      <span class="option-text">${opt.textContent}</span>
+      <span class="option-text">${escapeHtml(opt.textContent)}</span>
     `;
 
     item.addEventListener('click', (e) => {
@@ -1056,10 +1165,54 @@ function setupCustomSelect(selectEl) {
   selectEl.parentNode.insertBefore(wrapper, selectEl.nextSibling);
 }
 
-// Keyboard controls (Cmd+K, Spacebar, ESC)
-window.addEventListener('keydown', (e) => {
-  // Spacebar to reveal latest completed file in Finder
-  if (e.key === ' ' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+// Keyboard controls (Cmd+O, Cmd+Shift+O, Cmd+R, Cmd+K, Cmd+,, Spacebar, ESC)
+window.addEventListener('keydown', async (e) => {
+  const isMod = e.metaKey || e.ctrlKey;
+  const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+  const modalOpen = settingsModal && !settingsModal.classList.contains('hidden');
+
+  // ESC to close settings modal
+  if (e.key === 'Escape' && modalOpen) {
+    e.preventDefault();
+    settingsModal.classList.add('hidden');
+    return;
+  }
+
+  // Cmd+, to toggle Preferences modal
+  if (isMod && e.key === ',') {
+    e.preventDefault();
+    if (modalOpen) {
+      settingsModal.classList.add('hidden');
+    } else if (btnSettings) {
+      btnSettings.click();
+    }
+    return;
+  }
+
+  if (modalOpen) return;
+
+  // Cmd+Shift+O to open folder dialog
+  if (isMod && e.shiftKey && e.key.toLowerCase() === 'o') {
+    e.preventDefault();
+    const dirPath = await window.api.selectDirectory();
+    if (dirPath) {
+      await handleIncomingPaths([dirPath]);
+    }
+    return;
+  }
+
+  // Cmd+O to open files dialog
+  if (isMod && !e.shiftKey && e.key.toLowerCase() === 'o') {
+    e.preventDefault();
+    const paths = await window.api.openFilesDialog();
+    if (paths && paths.length > 0) {
+      await handleIncomingPaths(paths);
+    }
+    return;
+  }
+
+  // Cmd+R to reveal latest completed file in Finder (and prevent WebView reload)
+  if (isMod && e.key.toLowerCase() === 'r') {
     e.preventDefault();
     const latestDone = state.queue.find(i => i.status === 'done' && i.result);
     if (latestDone && window.api && window.api.revealInFinder) {
@@ -1068,26 +1221,28 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  // Cmd+K to clear queue
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+  // Spacebar to reveal latest completed file in Finder
+  if (e.key === ' ' && !inInput && e.target.tagName !== 'BUTTON') {
     e.preventDefault();
-    state.queue = [];
-    state.stagedFiles = [];
-    state.isProcessing = false;
-    queueList.innerHTML = '';
-    resultsSection.classList.add('hidden');
-    progressBarContainer.classList.add('hidden');
-    state.totalInputBytes = 0;
-    state.totalOutputBytes = 0;
-    updateGlobalStats();
-    updateStagingInfo();
-    showToast('Queue cleared');
+    const latestDone = state.queue.find(i => i.status === 'done' && i.result);
+    if (latestDone && window.api && window.api.revealInFinder) {
+      window.api.revealInFinder(latestDone.result.outputPath);
+    }
     return;
   }
 
-  // ESC to close settings modal
-  if (e.key === 'Escape' && settingsModal && !settingsModal.classList.contains('hidden')) {
-    settingsModal.classList.add('hidden');
+  // Cmd+V to paste clipboard image reliably in WKWebView
+  if (isMod && e.key.toLowerCase() === 'v' && !inInput) {
+    e.preventDefault();
+    await handleClipboardPaste();
+    return;
+  }
+
+  // Cmd+K to clear queue
+  if (isMod && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    clearQueue();
+    showToast('Queue cleared');
   }
 });
 

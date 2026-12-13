@@ -1,6 +1,6 @@
 {
   "name": "pixelslim",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Ultra-lightweight native desktop image optimizer and format converter",
   "scripts": {
     "start": "tauri dev",

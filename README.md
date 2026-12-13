@@ -17,7 +17,11 @@
   <br />
 
   <a href="https://github.com/zeospec/PixelSlim/releases/latest">
-    <img src="https://img.shields.io/badge/Download-Universal%20macOS%20DMG%20(v1.0.0)-2563eb?style=for-the-badge&logo=apple&logoColor=white" alt="Download Universal DMG" />
+    <img src="https://img.shields.io/badge/Download-Universal%20macOS%20DMG%20(v1.1.0)-2563eb?style=for-the-badge&logo=apple&logoColor=white" alt="Download Universal DMG" />
+  </a>
+  &nbsp;
+  <a href="https://buymeacoffee.com/zeospec">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee" />
   </a>
 
 </div>
@@ -63,9 +67,10 @@ Drop single images, multiple files, entire folder hierarchies, or paste screensh
 
 ### 🚀 Pure Rust Image Processing Engines
 - **PNG Quantization**: 8-bit adaptive palette quantization (`imagequant` / `pngquant` engine) with Floyd-Steinberg dithering + multi-threaded `oxipng` DEFLATE optimization (**50% to 75% file size reduction**).
-- **WebP Encoding**: Native Google WebP encoder with lossy quality tuning and 100% lossless compression mode.
-- **JPEG Optimization**: High-speed JPEG encoding with customizable quality scale.
-- **SVG Minification**: Clean XML minification, stripping unnecessary metadata, comments, and whitespace.
+- **WebP Encoding**: Native Google WebP encoder with lossy quality tuning, 100% lossless compression mode, and animated WebP support.
+- **AVIF Optimization**: Pure-Rust AV1 image decoding and multi-threaded `ravif` encoding for next-gen web compression.
+- **JPEG Optimization**: High-speed JPEG encoding with customizable quality scale and target-size binary search.
+- **SVG Minification & Vectorization**: Clean SVG minification (stripping XML declarations, comments, and extraneous whitespace) plus raster-to-SVG tracing (`Posterize` & `Silhouette` modes via `vtracer`).
 
 ### 🎯 Smart Calibration & Constraints
 - **Smart Preset**: Balanced 82% sweet-spot calibration for optimal web delivery and crisp visuals.
@@ -90,12 +95,12 @@ Drop single images, multiple files, entire folder hierarchies, or paste screensh
 
 | Input Format | Output Format Options | Optimization Highlights |
 |---|---|---|
-| **PNG** (`.png`) | WebP, PNG, JPEG, SVG | 8-bit adaptive palette quantization, `oxipng` multi-thread |
-| **JPEG** (`.jpg`, `.jpeg`) | WebP, JPEG, PNG, SVG | Chrominance sub-sampling & entropy coding |
-| **WebP** (`.webp`) | WebP, PNG, JPEG, SVG | Lossy and 100% lossless conversion |
+| **PNG** (`.png`) | WebP, AVIF, PNG, JPEG, SVG | 8-bit adaptive palette quantization, `oxipng` multi-thread |
+| **JPEG** (`.jpg`, `.jpeg`) | WebP, AVIF, JPEG, PNG, SVG | Chrominance sub-sampling & entropy coding |
+| **WebP** (`.webp`) | WebP, AVIF, PNG, JPEG, SVG | Lossy, 100% lossless, and animated conversion |
 | **SVG** (`.svg`) | SVG (Minified) | Whitespace, comment, and metadata pruning |
-| **GIF** (`.gif`) | WebP, PNG, JPEG | Frame optimization & static format conversion |
-| **AVIF** (`.avif`) | WebP, PNG, JPEG | High-density conversion |
+| **GIF** (`.gif`) | WebP (Animated/Static), GIF, AVIF, PNG, JPEG | Animated frame preservation & static format conversion |
+| **AVIF** (`.avif`) | AVIF, WebP, PNG, JPEG, SVG | Next-gen AV1 compression & conversion |
 
 ---
 
@@ -114,7 +119,7 @@ Drop single images, multiple files, entire folder hierarchies, or paste screensh
 ## 📥 Installation
 
 ### Download from GitHub Releases
-1. Download the latest **`PixelSlim_1.0.0_universal.dmg`** from [Releases](https://github.com/zeospec/PixelSlim/releases/latest).
+1. Download the latest **`PixelSlim_1.1.0_universal.dmg`** from [Releases](https://github.com/zeospec/PixelSlim/releases/latest).
 2. Double-click the `.dmg` file.
 3. Drag **PixelSlim** into your **Applications** folder.
 4. Open **PixelSlim** from Launchpad or Spotlight.
@@ -146,7 +151,7 @@ Drop single images, multiple files, entire folder hierarchies, or paste screensh
 | <kbd>Cmd</kbd> + <kbd>V</kbd> | Paste image / screenshot from clipboard into staging queue |
 | <kbd>Cmd</kbd> + <kbd>O</kbd> | Open native file chooser dialog |
 | <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | Open native directory chooser dialog |
-| <kbd>Cmd</kbd> + <kbd>R</kbd> | Reveal the latest processed file in macOS Finder |
+| <kbd>Cmd</kbd> + <kbd>R</kbd> / <kbd>Space</kbd> | Reveal the latest processed file in macOS Finder |
 | <kbd>Cmd</kbd> + <kbd>K</kbd> | Clear the completed queue |
 | <kbd>Cmd</kbd> + <kbd>,</kbd> | Open Preferences modal |
 | <kbd>Esc</kbd> | Close Preferences modal |
@@ -183,7 +188,7 @@ npm run dev
 npm run build:universal
 ```
 Build artifacts will be located in:
-- **DMG Installer**: `src-tauri/target/universal-apple-darwin/release/bundle/dmg/PixelSlim_1.0.0_universal.dmg`
+- **DMG Installer**: `src-tauri/target/universal-apple-darwin/release/bundle/dmg/PixelSlim_1.1.0_universal.dmg`
 - **Application Bundle**: `src-tauri/target/universal-apple-darwin/release/bundle/macos/PixelSlim.app`
 
 **Architecture-Specific Release:**
@@ -255,6 +260,7 @@ Crafted with ⚡ by **[ZeoSpec](https://zeospec.com/)** and the AI Agents (ft. G
 - **Website**: [https://zeospec.com/](https://zeospec.com/)
 - **GitHub**: [@zeospec](https://github.com/zeospec)
 - **Repository**: [https://github.com/zeospec/PixelSlim](https://github.com/zeospec/PixelSlim)
+- **Support**: [☕ Buy me a coffee](https://buymeacoffee.com/zeospec)
 
 <div align="center">
   <sub>If you find PixelSlim useful, please consider giving it a ⭐️ on GitHub!</sub>

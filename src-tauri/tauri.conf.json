@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "PixelSlim",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "com.pixelslim.desktop",
   "build": {
     "frontendDist": "../src"
@@ -14,8 +14,8 @@
         "title": "PixelSlim",
         "width": 860,
         "height": 720,
-        "minWidth": 760,
-        "minHeight": 540,
+        "minWidth": 560,
+        "minHeight": 460,
         "resizable": true,
         "fullscreen": false,
         "titleBarStyle": "Overlay",

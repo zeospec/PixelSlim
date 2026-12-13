@@ -1,6 +1,6 @@
 [package]
 name = "pixelslim"
-version = "1.0.0"
+version = "1.1.0"
 description = "Ultra-lightweight image optimizer and format converter"
 authors = ["ZeoSpec"]
 edition = "2021"
@@ -17,14 +17,17 @@ tauri = { version = "2.11.3", features = [] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 log = "0.4"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "avif", "rayon"] }
+oxideav-avif = "0.0.18"
 webp = "0.3"
 oxipng = { version = "9.1", default-features = false }
+vtracer = "1.0"
 dirs = "6.0"
 walkdir = "2.5"
 rfd = "0.15"
 imagequant = "4.3"
 png = "0.18"
+drag = "2.1"
 
 [profile.release]
 opt-level = 3

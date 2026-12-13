@@ -57,8 +57,18 @@
       return await invoke('reveal_in_finder', { filePath });
     },
 
-    startDrag: (_filePath) => {
-      // Drag-out placeholder
+    startDrag: (filePath) => {
+      if (filePath) {
+        window.__pixelslimDraggingOut = true;
+        clearTimeout(window.__pixelslimDragResetTimer);
+        window.__pixelslimDragResetTimer = setTimeout(() => {
+          window.__pixelslimDraggingOut = false;
+        }, 4000);
+        invoke('start_drag', { filePath }).catch((err) => {
+          window.__pixelslimDraggingOut = false;
+          console.warn('Drag-out failed:', err);
+        });
+      }
     },
 
     // Clipboard integration
@@ -120,7 +130,13 @@
     if (typeof window.__TAURI__ !== 'undefined' && window.__TAURI__.event && window.__TAURI__.event.listen) {
       const dropOverlay = () => document.getElementById('drop-overlay');
 
+      window.__TAURI__.event.listen('pixelslim://drag-out-ended', () => {
+        window.__pixelslimDraggingOut = false;
+        clearTimeout(window.__pixelslimDragResetTimer);
+      });
+
       window.__TAURI__.event.listen('tauri://drag-enter', () => {
+        if (window.__pixelslimDraggingOut) return;
         const overlay = dropOverlay();
         if (overlay) overlay.classList.remove('hidden');
       });
@@ -133,6 +149,10 @@
       window.__TAURI__.event.listen('tauri://drag-drop', async (event) => {
         const overlay = dropOverlay();
         if (overlay) overlay.classList.add('hidden');
+        if (window.__pixelslimDraggingOut) {
+          window.__pixelslimDraggingOut = false;
+          return;
+        }
 
         const paths = (event.payload && event.payload.paths) ? event.payload.paths : [];
         if (paths.length > 0 && typeof window.handleIncomingPaths === 'function') {

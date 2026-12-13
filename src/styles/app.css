@@ -24,6 +24,9 @@
   --accent-danger: #ef4444;
   --shadow-card: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
   --shadow-elevated: 0 12px 32px -4px rgba(0, 0, 0, 0.6);
+  --bg-slider-track: #242938;
+  --menu-bg: rgba(24, 30, 44, 0.96);
+  --menu-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.5), 0 4px 12px -2px rgba(0, 0, 0, 0.25);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -50,6 +53,9 @@
   --text-inverse: #ffffff;
   --shadow-card: 0 4px 16px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
   --shadow-elevated: 0 12px 28px -4px rgba(0, 0, 0, 0.1);
+  --bg-slider-track: #cbd5e1;
+  --menu-bg: #ffffff;
+  --menu-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.06);
 }
 
 /* System Theme (when system preference is light) */
@@ -72,6 +78,9 @@
     --text-inverse: #ffffff;
     --shadow-card: 0 4px 16px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
     --shadow-elevated: 0 12px 28px -4px rgba(0, 0, 0, 0.1);
+    --bg-slider-track: #cbd5e1;
+    --menu-bg: #ffffff;
+    --menu-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.06);
   }
 }
 
@@ -124,9 +133,8 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  right: 220px;
-  height: 48px;
-  -webkit-app-region: drag;
+  right: 0;
+  height: 52px;
   z-index: 1;
 }
 
@@ -134,6 +142,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding-left: 72px;
   margin-bottom: 12px;
   position: relative;
@@ -144,7 +153,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  -webkit-app-region: drag;
+  min-width: 0;
 }
 
 .app-icon-badge {
@@ -268,10 +277,10 @@ body {
 .format-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   position: relative;
   z-index: 5;
-  -webkit-app-region: no-drag;
 }
 
 .format-label {
@@ -282,6 +291,7 @@ body {
 
 .format-pills {
   display: flex;
+  flex-wrap: wrap;
   background: var(--bg-input);
   padding: 3px;
   border-radius: var(--radius-pill);
@@ -319,6 +329,8 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   padding: 8px 24px;
   background: var(--bg-subbar);
   border-bottom: 1px solid var(--border-subtle);
@@ -329,7 +341,8 @@ body {
 .config-section {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
 }
 
 .config-label {
@@ -404,7 +417,8 @@ body {
 .manual-tuning-panel {
   display: flex;
   align-items: center;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 12px 20px;
   padding: 10px 24px;
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-subtle);
@@ -530,15 +544,11 @@ body {
   width: 130px;
   height: 6px;
   border-radius: 3px;
-  background: #cbd5e1;
+  background: var(--bg-slider-track);
   outline: none;
   cursor: pointer;
   transition: background 0.15s ease;
   -webkit-app-region: no-drag !important;
-}
-
-[data-theme="dark"] .smooth-range {
-  background: #242938;
 }
 
 .smooth-range::-webkit-slider-thumb {
@@ -747,21 +757,16 @@ input:checked + .slider-round:before {
   left: 0;
   min-width: 100%;
   width: max-content;
-  background: var(--bg-card);
+  background: var(--menu-bg);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.5), 0 4px 12px -2px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--menu-shadow);
   padding: 4px;
   z-index: 1000;
   animation: scaleIn 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-app-region: no-drag !important;
-}
-
-[data-theme="light"] .custom-select-menu {
-  background: #ffffff;
-  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.06);
 }
 
 .custom-select-option {
@@ -925,7 +930,8 @@ input:checked + .slider-round:before {
 .drop-buttons {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
 }
 
 /* Standard Buttons */
@@ -1171,10 +1177,14 @@ input:checked + .slider-round:before {
 
 .modal-card {
   width: 460px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1185,6 +1195,7 @@ input:checked + .slider-round:before {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .modal-header h2 {
@@ -1197,6 +1208,7 @@ input:checked + .slider-round:before {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow-y: auto;
 }
 
 .settings-group {
@@ -1501,6 +1513,20 @@ input:checked + .slider-round:before {
   text-decoration: underline;
 }
 
+.footer-coffee-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+}
+
+.footer-coffee-link:hover {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+}
+
 .footer-right {
   display: flex;
   align-items: center;
@@ -1671,7 +1697,8 @@ input:checked + .slider-round:before {
   color: var(--text-muted);
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .link-styled {
@@ -1684,6 +1711,53 @@ input:checked + .slider-round:before {
 
 .link-styled:hover {
   text-decoration: underline;
+}
+
+/* Responsive layout for half-screen macOS window tiling and compact sizes */
+@media (max-width: 720px) {
+  .app-header {
+    padding: 10px 16px 12px 16px;
+  }
+
+  .header-main {
+    padding-left: 68px;
+  }
+
+  .app-subtitle {
+    display: none;
+  }
+
+  .theme-btn {
+    padding: 5px 8px;
+  }
+
+  .theme-btn span {
+    display: none;
+  }
+
+  .config-bar,
+  .manual-tuning-panel {
+    padding: 8px 16px;
+  }
+
+  .tuning-divider {
+    display: none;
+  }
+
+  .pill {
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+
+  .staging-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .staging-actions {
+    justify-content: flex-end;
+  }
 }
 
 
